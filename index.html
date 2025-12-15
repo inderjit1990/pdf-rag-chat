@@ -102,6 +102,27 @@
       font-size: 13px;
       color: #4b5563;
     }
+
+    /* typing / searching animation */
+    .typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4b5563;
+      animation: blink 1s infinite ease-in-out;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.2; }
+      40% { opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -142,7 +163,6 @@
       bubble.className = "bubble " + role;
 
       if (role === "bot") {
-        // Bot bubble with <pre> and copy button
         const pre = document.createElement("pre");
         pre.textContent = text;
 
@@ -164,7 +184,6 @@
         bubble.appendChild(copyBtn);
         bubble.appendChild(pre);
       } else {
-        // User bubble simple text
         bubble.textContent = text;
       }
 
@@ -218,8 +237,27 @@
       isSending = true;
       sendBtn.disabled = true;
 
-      addMessage("Thinking...", "bot"); // temporary message
-      const thinkingBubble = messagesDiv.lastChild; // remember to remove/replace this
+      // typing / searching indicator
+      const typingRow = document.createElement("div");
+      typingRow.className = "message-row bot";
+
+      const typingBubble = document.createElement("div");
+      typingBubble.className = "bubble bot";
+
+      const typing = document.createElement("div");
+      typing.className = "typing";
+      typing.textContent = "Searching";
+
+      for (let i = 0; i < 3; i++) {
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        typing.appendChild(dot);
+      }
+
+      typingBubble.appendChild(typing);
+      typingRow.appendChild(typingBubble);
+      messagesDiv.appendChild(typingRow);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
       try {
         const res = await fetch(askUrl, {
@@ -229,13 +267,11 @@
         });
         const data = await res.json();
 
-        // Remove the "Thinking..." message
-        messagesDiv.removeChild(thinkingBubble);
-
+        messagesDiv.removeChild(typingRow);
         addMessage(data.answer || "[no answer]", "bot");
       } catch (err) {
         console.error(err);
-        messagesDiv.removeChild(thinkingBubble);
+        messagesDiv.removeChild(typingRow);
         addMessage("Error: " + err, "bot");
       } finally {
         isSending = false;
